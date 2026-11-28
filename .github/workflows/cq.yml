@@ -16,6 +16,9 @@ on:
       - "main"
       - "v*.*.x"
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
