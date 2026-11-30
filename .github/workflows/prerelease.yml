@@ -4,6 +4,8 @@
 
 name: Automated Pre-release
 
+permissions: {}
+
 on:
   schedule:
     - cron: '0 3 * * *'
@@ -43,9 +45,3 @@ jobs:
           git tag "$tag"
           git push origin ${GITHUB_HEAD_REF}
           git push origin "$tag"
-      - name: Note release handoff to tag-triggered OSS Exit Gate workflow
-        if: steps.check-commits.outputs.has_commits == 'yes'
-        env:
-          STEPS_BUMP_VERSION_OUTPUTS_TAG: ${{ steps.bump_version.outputs.tag }}
-        run: |
-          echo "Pushed pre-release tag ${STEPS_BUMP_VERSION_OUTPUTS_TAG}; GitHub Release publishing is handled by cq.yml via OSS Exit Gate."
