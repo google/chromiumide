@@ -4,6 +4,8 @@
 
 name: Automated Pre-release
 
+permissions: {}
+
 on:
   schedule:
     - cron: '0 3 * * *'
@@ -16,7 +18,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           ref: ${{ github.head_ref }}
@@ -43,10 +45,3 @@ jobs:
           git tag "$tag"
           git push origin ${GITHUB_HEAD_REF}
           git push origin "$tag"
-      - name: Create a release
-        if: steps.check-commits.outputs.has_commits == 'yes'
-        run: |
-          gh release create "${STEPS_BUMP_VERSION_OUTPUTS_TAG}" --prerelease --latest=false --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          STEPS_BUMP_VERSION_OUTPUTS_TAG: ${{ steps.bump_version.outputs.tag }}
