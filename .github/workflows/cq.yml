@@ -111,6 +111,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          node-version: 22.x
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           path: artifacts
@@ -235,11 +239,26 @@ jobs:
             --version="${staging_version}" \
             --source-directory="${stage_dir}"
 
-          # Preserve pre-release GitHub Release semantics (is_prerelease: true, is_latest: false).
+          # Derive pre-release / latest flags from package.json using the same
+          # check as the marketplace step (odd minor version => pre-release).
+          release_flag="$(node tools/release_flag.js)"
+          if [ "${release_flag}" = "--pre-release" ]; then
+            is_prerelease=true
+            is_latest=false
+          elif [ -z "${release_flag}" ]; then
+            is_prerelease=false
+            is_latest=true
+          else
+            echo "ERROR: unexpected output from tools/release_flag.js: ${release_flag}" >&2
+            exit 1
+          fi
+
           jq -n \
             --arg pkg "${PACKAGE_NAME}" \
             --arg ver "${staging_version}" \
             --arg tag "${TAG_NAME}" \
+            --argjson is_prerelease "${is_prerelease}" \
+            --argjson is_latest "${is_latest}" \
             '{
               publish_all: false,
               publishing_groups: [
@@ -254,8 +273,8 @@ jobs:
                   name: $tag,
                   tag: $tag,
                   is_draft: false,
-                  is_prerelease: true,
-                  is_latest: false
+                  is_prerelease: $is_prerelease,
+                  is_latest: $is_latest
                 }
               }
             }' > "${manifest_path}"
